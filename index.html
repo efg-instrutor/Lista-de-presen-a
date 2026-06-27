@@ -26,12 +26,11 @@ footer { margin-top: 10px; text-align: center; font-size: 10px; font-style: ital
 <h3>LISTA DE PRESENÇA - TREINAMENTO</h3> 
 <div class="linha"> 
  <b>Treinamento:</b> <input type="text" id="treinamento" value="ADMS" oninput="salvarDadosNavegador()"> 
- <b>Resumo:</b> <input type="text" id="resumo" value="TREINAMENTO DO ADMS EPB" oninput="salvarDadosNavegador()"> 
-</div> 
+ <b>Resumo:</b> <input type="text" id="resumo" value="TREINAMENTO DO ADMS EPB" oninput="salvarDadosNavegador()"> </div> 
 <div class="linha"> 
  <b>Data inicial:</b> <input type="date" id="dataInicio" onchange="atualizarPeriodo()"> 
  <b>Data final:</b> <input type="date" id="dataFim" onchange="atualizarPeriodo()"> 
- <b>Período:</b> <input type="text" id="periodo" readonly> 
+ <b>Período:</b> <input type="text" id="periodo" readonly placeholder="Escolha as datas para calcular"> 
 </div> 
 <div class="linha"> 
  <b>Localidade:</b> <input type="text" id="localidade" value="João Pessoa" oninput="salvarDadosNavegador()"> 
@@ -68,11 +67,26 @@ footer { margin-top: 10px; text-align: center; font-size: 10px; font-style: ital
 <button class="btn" type="button" onclick="limparTudo()" style="background-color: #ffcccc;">🧹 Limpar Tudo</button> 
 <footer> Desenvolvedor: Eduardo Garcia </footer> 
 <script> 
+function formatarDataBR(dataString) {
+ if (!dataString) return "";
+ const partes = dataString.split("-");
+ return `${partes[2]}/${partes[1]}/${partes[0]}`;
+}
+
 function atualizarPeriodo() { 
  const inicio = document.getElementById("dataInicio").value; 
  const fim = document.getElementById("dataFim").value; 
  if (inicio && fim) { 
- document.getElementById("periodo").value = `${inicio} a ${fim}`; 
+ const dataInic = new Date(inicio + 'T00:00:00');
+ const dataFim = new Date(fim + 'T00:00:00');
+ const diferencaTempo = dataFim - dataInic;
+ const diferencaDias = Math.ceil(diferencaTempo / (1000 * 60 * 60 * 24)) + 1;
+ 
+ if (diferencaDias > 0) {
+ document.getElementById("periodo").value = `${formatarDataBR(inicio)} a ${formatarDataBR(fim)} (${diferencaDias} dias)`; 
+ } else {
+ document.getElementById("periodo").value = `${formatarDataBR(inicio)} a ${formatarDataBR(fim)}`;
+ }
  } 
  salvarDadosNavegador(); 
 } 
@@ -82,7 +96,7 @@ function criarSelectDia(valorSelecionado) {
  <select onchange="salvarDadosNavegador()">
  <option value="" ${valorSelecionado==''?'selected':''}></option>
  <option value="Presente" ${valorSelecionado=='Presente'?'selected':''}>Presente</option>
- <option value="Ausente" ${valorSelecionado=='Ausente'?'selected':''}>Ausente</option>
+ <option value="Falta" ${valorSelecionado=='Falta'?'selected':''}>Falta</option>
  <option value="Atraso" ${valorSelecionado=='Atraso'?'selected':''}>Atraso</option>
  </select>
  `;
@@ -168,7 +182,16 @@ function salvarDadosNavegador() {
 
 function carregarDadosNavegador() { 
  const salvos = localStorage.getItem("dadosListaPresenca"); 
- if (!salvos) return; 
+ const tabela = document.querySelector("#lista tbody"); 
+ tabela.innerHTML = ""; 
+
+ if (!salvos) { 
+ // Se for o primeiro acesso ou após limpar, inicia com 5 linhas em branco
+ for (let i = 0; i < 5; i++) {
+ adicionarAluno();
+ }
+ return; 
+ } 
  
  const dados = JSON.parse(salvos); 
  document.getElementById("treinamento").value = dados.treinamento || ""; 
@@ -181,11 +204,11 @@ function carregarDadosNavegador() {
  document.getElementById("instrutor1").value = dados.instrutor1 || ""; 
  document.getElementById("instrutor2").value = dados.instrutor2 || ""; 
 
- const tabela = document.querySelector("#lista tbody"); 
- tabela.innerHTML = ""; 
- if(dados.alunos) { 
+ if(dados.alunos && dados.alunos.length > 0) { 
  dados.alunos.forEach(aluno => adicionarAluno(aluno)); 
- } 
+ } else {
+ for (let i = 0; i < 5; i++) { adicionarAluno(); }
+ }
 } 
 
 function limparTudo() { 
